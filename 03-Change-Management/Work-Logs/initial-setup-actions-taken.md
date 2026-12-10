@@ -1,0 +1,472 @@
+#### 26 March 2026
+- Published a technical project announcement on LinkedIn to provide transparency into the "Hardened Perimeter" architecture, and to show my LinkedIn connections what I am working on. This demonstrates the ability to translate complex VLAN segmentation and Zero-Trust concepts for a professional audience and peer review. Post includes the Hardened Architecture Diagram for a visual on what my project is all about. [LINK TO POST](https://www.linkedin.com/posts/herman-samuel_cybersecurity-networkengineering-opnsense-share-7442857447620366336-mUhP) 
+#### 27 March 2026
+- Cleared area in office for new hardware
+- Unpackaged and photographed network hardware; HP t620 Thin Client, Intel NIC, Sandisk SSD, HP Power Adapter, Netgear Managed Switch, and UniFi U7 Access Point
+- Noticed a fatal crack in the NIC I ordered, initiated a return to get a new one
+- Ordered a different NIC, still an Intel i350
+	- $40.29
+- Ordered an HP M.2 standoff screw from ebay
+	- $16.11
+#### 28 March 2026
+- Developed a Non-Technical Communication Strategy (The 'Digital House' Analogy) to translate complex Zero-Trust segmentation concepts for non-technical individuals. Uploaded it to the GitHub's [README.md](../../README.md) file
+#### 29 March 2026
+- Re-formatted the "change-log" document to use a table with the following columns:
+	- Change ID
+	- Date
+	- Component
+	- Action Taken
+	- Impact
+	- Notes/ Verification
+- Executed Change Management Implementation Plan Step 1.1: Administrative Snapshot. This involved logging into the ISP Gateway at 192.168.1.254 and taking 13 screenshots of various settings and statuses.
+- Since the OE HP M.2 standoff screw will take a while to come in, switched gears to setting up the [Sandbox VLAN's laptop](sandbox-laptop-actions-taken.md). This is an old Dell laptop that ran Windows 10, but started having issues. 
+#### 31 March 2026
+- Published a project briefing on LinkedIn, featuring the Request for Change (RFC) video presentation. This step was taken to demonstrate business-centric security analysis. It serves as a proof-of-concept for translating high-level technical risks into actionable business value for non-technical stakeholders. The post validates the transition from the planning phase to the Implementation Phase through public transparency and peer-review readiness. [LINK TO POST](https://www.linkedin.com/posts/herman-samuel_itil-changemanagement-cybersecurity-ugcPost-7444014398165340160-A6HU) 
+#### 4 April 2026
+- Carefully read through OPNsense documentation to install and verify files before flashing to a USB drive. Downloaded the OpenSSL public key and compared it to other sources provided by OPNsense, as suggested under the "Initial Installation & Configuration" page. Ran the "certutil -hashfile" command to get the zipped .bz2 file hash. Ran the "type" command on the checksums sha256 file to verify the hash from the .bz2 matches.
+- Used 7-Zip to extract the OPNsense image file from the zipped .bz2 folder
+- Using balenaEtcher, I flashed a USB drive with the OPNsense image
+#### 5 April 2026
+- Change Implementation Plan Step 1.2, "Hardware Prep"
+	- Installed NIC and SSD into the HP t620
+	- Plugged the completed mini-pc into power, a monitor, and keyboard/mouse so that I can do the initial setup
+	- Plugged in the USB drive that has the image of OPNsense on it
+	- Powered on the t620 and pressed F9 repeatedly to access the boot menu
+	- Encountered a hardware initialization error, likely from a BIOS reset before I got the computer. Pressed F1 to continue and repeatedly pressed F9 again to make sure I get to the boot menu
+	- From the boot menu I selected USB Flash Disk under UEFI
+	- After the system ran initial configs and checks, I used the default OPNsense credentials to login
+	- Chose to install with ZFS (Zettabyte File System) as this filesystem is good for data integrity and taking snapshots of the OS
+	- Chose "stripe" for the Virtual Device type, as I only have one SSD
+	- Changed the default root password, completed install, and rebooted
+	- I hadn't unplugged the USB drive yet, so on reboot it booted back into the USB live environment. I turned the t620 off, unplugged the USB, and turned it back on
+	- On powering back on, it continually looped between an HP symbol, string of text, bootloader screen, then crash.
+	- Repeatedly pressed F10 to go into BIOS settings. Under Security > Secure Boot Configuration, I disabled Legacy Support. I installed OPNsense using a UEFI flash drive, so I am disabling Legacy mode just in case that is causing the boot loop. Saved changes, exited, and the system booted properly 
+- Change Implementation Plan Step 1.3, "Local Admin PC"
+	- I temporarily set a static IP Address of 192.168.100.10 to my main PC. This is a different IP Address than the plan states, but I went with a different subnet for the management port.
+- Change Implementation Plan Step 2.1, "Configure IP Passthrough"
+	- On a web browser from my main PC I went to 192.168.1.254 to access the settings for the ISP Gateway
+	- Navigated to Firewall > IP Passthrough, and entered my access code
+	- Set Allocation Mode to Passthrough
+	- Set Passthrough Mode to DHCPS-fixed
+	- Selected the MAC address of the OPNsense router under device list
+	- Kept the Passthrough DHCP Lease as the default 10 minutes, saved.
+- Change Implementation Plan Step 2.2, "Disable ISP Wi-Fi"
+	- Navigated to Home Network > Wi-Fi > Advanced Options
+	- Switched 2.4 GHz & 5GHz Wi-Fi Configuration to off. The new access point will handle all Wi-Fi.
+- Change Implementation Plan Step 2.3, "Disable ISP Security"
+	- Navigated to Firewall > Packet Filter, and selected "Disable Packet Filters"
+	- Went to Firewall Advanced and turned everything to Off. The OPNsense router will handle all security now
+- Change Implementation Plan Step 2.4, "Restart Cycle"
+	- Navigated to Device > Restart Device and restarted the ISP Gateway
+- Change Implementation Plan Step 3.1, "Physical Link"
+	- Plugged the t620 with OPNsense (the built in re0 port) into the ISP router (the yellow port labeled 4).
+- Change Implementation Plan Step 3.2, "Interface Assignment"
+	- Using a keyboard/ mouse plugged into the OPNsense router, I logged in and selected the "Assign interfaces" option. Selected "No" to configuring LAGGs and VLANs now. To set up the WAN interface I selected 'a' for auto-detection for the WAN.
+	- I got an error saying "No link-up detected.", so I unplugged the ethernet cable from the t620, typed 'a' to auto-detect, then plugged the cable back in when prompted and hit enter. This worked, it detected which port it was plugged into (igb0)
+	- Assigned LAN to re0, which is the built in ethernet port on the t620. This built in port will be my initial and emergency configuration port. The two ports on the NIC I installed will go to the ISP Gateway and the switch.
+	- Selected the "Set interface IP address" to change the IP Address of the re0 to 192.168.100.1, as it is currently on the same subnet as the Gateway which could cause routing conflicts. This also sets up my "back door" so that if I misconfigure something with the VLANs or if something happens, I can still get in to manage the router with an IP that is separate.
+	- Enabled a small DHCP server (.100-.150) on the re0 LAN for devices that may plug into that port to configure it. Kept web GUI protocol as HTTPS, and generated a new self-signed web GUI certificate. 
+- Change Implementation Plan Step 3.3, "Verify WAN IP"
+	- Through my main PC which is connected to the re0 port (for now) on the OPNsense router, I accessed the website "What Is My IP Address". This verified that the Public IP Address from my ISP is being passed to the OPNsense router. From the web browser I went to 192.168.100.1 to make sure I could access the web GUI for OPNsense.
+- Change Implementation Plan Step 4.1, "WAN Assignment (Intel NIC 1)"
+	- I now realize this step does not actually fit, because I already assigned the WAN port in Step 3.2 Interface Assignment. The WAN port was already set to DHCP by default and pulls the Public IP Address
+- For the next step I went to the OPNsense Web GUI at 192.168.100.1, but before I could go to interfaces to assign the trunk port, I needed to go through the initial configuration wizard
+	- Put DNS Servers as 1.1.1.1 (Cloudflare), 9.9.9.9 (Quad9), and 8.8.8.8 (Google)
+	- Unchecked "Override DNS" so that my ISP Gateway does not attempt to force its own servers onto OPNsense.
+	- Left "Enable Resolver" checked. This is Unbound DNS and will allow OPNsense to cache addresses locally instead of asking Cloudflare every time for known addresses.
+	- Enabled "DNSSEC Support" and "Harden DNSSEC data". DNSSEC has the resolver check the digital signatures on signed DNS records, and reject answers whose signatures fail.
+	- Left all "Network\[WAN]" settings as default
+	- Left all "Network\[LAN]" settings as default
+	- Under "Deployment Type" I unchecked "Optimize for Multiwan", as I only have one gateway. I kept the rest as default.
+- Change Implementation Plan Step 4.2, "LAN Trunk Assignment (Intel NIC 2)"
+	- In the OPNsense web GUI I navigated to Interfaces > Assignments, and added an assignment for the unused igb1. I called it "SwitchTrunk" as it is the Trunk port that will be connected to the switch
+	- Navigated to the new SwitchTrunk settings page and enabled the interface. Left all other settings default, ensuring IPv4 and IPv6 Configuration Types are set to none.
+- Change Implementation Plan Step 4.3, "Emergency 'Backdoor' (Built-in Realtek)"
+	- I now realize this step is also misplaced, as this step has already been configured in Step 3.2 Interface Assignment. Port and Static IP Address assignment has already been done.
+- AGAIN, now that I am actually doing the work, I believe I made another order mistake in the "Change Implementation Plan". I will be doing Step 7 (VLAN config) before Step 5 (Switch config)
+- Change Implementation Plan Step 7.1, "Define VLAN Parent"
+	- Navigated to Interfaces > Devices > VLAN, selecting the "+" to add a new VLAN
+	- Made VLANs 10, 20, 30, 40, 50, and 60. Used SwitchTrunk (igb1) as the parent for all, and kept VLAN priority as "Best Effort". Other settings are as follows, in order
+		- Device: vlan0.10, vlan0.20, vlan0.30, vlan0.40, vlan0.50, vlan0.60
+		- VLAN tag: 10, 20, 30, 40, 50, 60
+		- Description: Main, Guest, Server, IoT, Sandbox, Management
+- Change Implementation Plan Step 7.2, "Assign & Enable"
+	- Navigated to Interfaces > Assignments
+	- For each new VLAN logical driver, I selected the device with its corresponding "user-friendly" name (as the description). Example, for VLAN 10 I put; Device: vlan0.10, Description: Main.
+	- I then went to each new VLAN interface and did two things; Enabled them and set the static IPv4 Address. These IPv4 Addresses also serve as the default gateway for all devices on that VLAN. The set addresses are as follows
+		- Main: 10.0.10.1/24
+		- Guest: 10.0.20.1/24
+		- Server: 10.0.30.1/24
+		- IoT: 10.0.40.1/24
+		- Sandbox: 10.0.50.1/24
+		- Management: 10.0.60.1/24
+- Change Implementation Plan Step 7.3, "DHCP Scopes"
+	- Navigated to Services > Kea DHCP > Kea DHCPv4
+	- Under "Settings" I enabled the DHCPv4 server and selected all of the VLAN interfaces to be listened to, as well as the "Back Door" re0 port.
+	- Under "Subnet" I clicked "+" and created the DHCP pools for each VLAN and the re0 port, specifying the subnet, description, and pool. Example; Subnet: 10.0.10.0/24, Description: Main VLAN, Pools: 10.0.10.100-10.0.10.250. For the Server and Management VLANs I left the pools blank, that way it will be static only via setting reservations later.
+- Change Implementation Plan Step 7.4, "DNS (Unbound) Configuration"
+	- Navigated to Services > Unbound DNS > General and confirmed that "All" is set for network interfaces and DNSSEC Support is enabled. This was configured earlier.
+#### 6 April 2026
+- Finding the switch's IP Address
+	- Before I could get into the web GUI for the switch, I needed to find its IP Address. In the OPNsense web GUI I navigated to Services > Kea DHCP > Leases DHCPv4, the switch's IP Address was not here.
+	- Downloaded and ran the NETGEAR Discovery Tool (NDT), to scan for the IP Address. This came up empty.
+	- Instead I just unplugged the ethernet cable on the switch coming from OPNsense, unplugged my PC from OPNsense, plugging the PC into port 2 on the switch instead. I then set a static IP Address on my PC to 192.168.0.10, and typed the default NETGEAR switch IP Address into a web browser (192.168.0.239). This worked to get into the switch's web GUI
+- Change Implementation Plan Step 5.1, "Trunk Ports"
+	- After logging in, I navigated to Switching > VLAN and activated "Advanced 802.1Q VLAN".
+	- Added each VLAN, giving them the same name & ID as configured on OPNsense. For each VLAN, I assigned Ports 1 & 8 as "Tag All" because these are the Trunk Ports.
+- Change Implementation Plan Step 5.2, "Access Ports"
+	- For VLAN 10 (Main) I set Ports 2-4 as "Untag All", so that the VLAN tags are stripped before they get to the end device on that port. Ports 5-6 were set as "Exclude All" because the Main VLAN will not be on these ports.
+	- For VLAN 20 (Guest) I set Ports 2-7 as "Exclude All" because the Guest VLAN will not have ethernet access.
+	- For VLAN 30 (Server) I set Ports 5 & 6 as "Untag All" so that the VLAN tags are stripped before they get to the end device on that port. Ports 2-4 & 7 were set as "Exclude All" because the Server VLAN will not be on these ports.
+	- For VLAN 40 (IoT) I set Ports 2-7 as "Exclude All" because the IoT VLAN will not have ethernet access.
+	- For VLAN 50 (Sandbox) I set Port 7 as "Untag All" so that the VLAN tags are stripped before they get to the end device on that port. Ports 2-6 were set as "Exclude All" because the Sandbox VLAN will not be on these ports.
+	- For VLAN 60 (Management) I set Ports 2-7 as "Exclude All" because the Management VLAN will not have ethernet access.
+	- After adding all of the VLANs on the switch, I saw something underneath that said "Management VLAN", and had a space to set the Management VLAN ID. Seeing as my VLAN 60 is called Management, I set this Management ID as 60. This locked me out of the switch's web GUI.
+	- To regain access to my switch, I opened Settings on my PC then navigated to Network & Internet > Advanced network settings > Ethernet > More adapter options 'Edit' > Configure > Advanced. I scrolled down to find "VLAN ID", setting this value to 60. That way my PC will tag its own traffic to 60, which the switch should accept.
+	- I tried reloading the web GUI, which did not work. I moved my PC from Port 2 to Port 8 on the switch (since port 8 was the other Trunk Port). This worked, I regained access.
+	- Navigated back to Switching > VLAN and clicked "PVID Table". Ports 1 & 8, left the PVID as the default of 1. Ports 2-4, set the PVID to 10. Ports 5-6, set the PVID to 30. Port 7, set the PVID to 50.
+- Change Implementation Plan 5.3, "Management IP"
+	- Navigated to Home and selected IP Address. Turned off DHCP, setting a static IP Address of 10.0.60.2, subnet mask 255.255.255.0, Gateway Address 10.0.60.1
+	- Temporarily set the static IP on my PC to 10.0.60.10 to make sure I could still access the switch's web GUI with this new IP Address.
+	- Plugged the PC into re0 on the OPNsense router, going to its web GUI, setting my PC's IP back to DHCP
+	- Navigated to Services > Kea DHCP > Kea DHCPv4 > Reservations
+	- Added a reservation for the 10.0.60.0/24 subnet, assigning the new static IP Address of the switch and linking it to the switch's MAC address.
+- I want to get ethernet working tonight on the switch, so I will go ahead and add one of the firewall rules. Currently the default deny rule is blocking all traffic to the other VLANs and the WAN, I will set the rule allowing the Main VLAN full access.
+	- Navigated to Firewall > Rules > Main, clicked Add and set the following:
+	- Action: Pass. Direction: in. Protocol: Any. Source: Main net. Destination: Any.
+	- Tested by:
+		- Disconnected my PC from the "Back Door" (re0) port on the OPNsense router, and plugged it into Port 2 on the switch, where it will stay. 
+		- Opened Command Prompt and ran ipconfig to ensure I am getting an IP Address within the Main VLAN's DHCP Pool Range. I will set a static IP for this later.
+		- Searched for something on a web browser, works fine.
+		- Made sure I could get to the OPNsense and switch web GUIs from VLAN 10. Typed 10.0.10.1 (accesses OPNsense) and 10.0.60.2 (accesses the switch), both work.
+#### 7 April 2026
+- Published a project update onto LinkedIn, focusing on the transition from Architecture (Planning) to Implementation (Hardware/Software Configuration). Highlighted core competencies in VLAN Trunking, Kea DHCP, and DNSSEC. [LINK TO POST](https://www.linkedin.com/posts/herman-samuel_cybersecurity-networking-opnsense-share-7447128669073981440-ILer).
+- Change Implementation Plan Step 6.1, "Management"
+	- Plugged the Ubiquiti Access Point into Port 8 on the switch. When no lights turned on at the switch's port, I realized I made a mistake. When purchasing the network equipment, I didn't look at how the Access Point would get power. I figured it would have a power cord or batteries and didn't check. It is actually a Power Over Ethernet (PoE) device, meaning it has to be plugged into a device that supports PoE+, which my switch does not. The easiest solution is to order a PoE+ Adapter. The switch will plug into one port, the access point into the other, and a power cord to the wall. The adapter injects power down the ethernet cable that plugs into the Access Point. The Ubiquiti PoE+ 30W Adapter comes tomorrow.
+#### 9 April 2026
+- Change Implementation Plan Step 6.1 (Continued)
+	- Unpackaged Ubiquiti PoE+ injector, and plugged it into the wall, switch, and Access Point
+	- Attempted to type in the U7's default IP Address of 192.168.1.20, but could not reach the Access Point's web GUI
+	- Attempted to look under "leases DHCPv4" in the OPNsense web GUI, but the IP Address did not show.
+	- Did some research and found out there is no web GUI for the Ubiquiti U7 like I had assumed. Instead of a web GUI, the Access Point is designed to be "adopted" and managed by a central UniFi Network Controller, or via their mobile app.
+	- I decided to self host the controller, UniFi Network Server, on my Raspberry Pi. I did this because the Pi will run 24/7 on the Server VLAN, providing monitoring and services to my network. Running the AP's controller on the Pi 24/7, I can get continuous analytics and data logging, run a Guest Portal or splash page if I choose, get automatic updates, and get real-time alerts.
+- Setting up UniFi Network Server, the Access Point's controller
+	- First I got my Raspberry Pi set back up where it will live on my desk, with a small monitor, keyboard, and mouse.
+	- I connected the Pi to Port 5 on the switch, which is the Server VLAN.
+	- I opened a terminal and ran the command "hostname -I" to see the Pi's IP Address. No IP showed up, then I remembered I was doing static only on the Server VLAN.
+	- I ran the command "sudo ip addr add 10.0.30.10/24 dev eth0" to set the static IPv4 Address
+	- I ran the command "sudo ip route add default via 10.0.30.1" to set the default gateway
+	- I ran the command "sudo ip link set dev eth0 up" to bring the interface up
+	- I tried to ping my main PC to test the firewall was working how I thought, no response per the default deny rule. I then pinged the Pi from my main PC and got a response, confirming my PC can reach the Pi.
+	- Next I plugged my PC directly into the Access Point again, through the PoE+ injector. I set my PC to a static IP of 192.168.1.30 in order to reach the Access Point at its default address of 192.168.1.20. From my PC I pinged the Access Point to test that I could reach it. 
+	- I ran the command "ssh ubnt@192.168.1.20" and used the default password. This remoted me into the access point so that I could run commands on it. Through this I ran the command "ifconfig eth0 10.0.60.20 netmask 255.255.255.0" and "route add default gw 10.0.60.1" to set a static IP and default gateway for the AP.
+	- Created a temporary firewall rule (disabled when I finished) to allow the Pi to run the command to download docker and the controller. In OPNsense, I navigated to Firewall > Alias and clicked add. Set the Type to "Port(s)" and added the ports for web browsing; 53, 80, 443, 123. Navigated to Rules > Server and clicked add. Set protocol to "TCP/UDP", set Source to Pi's IP, Destination to Any, Destination Port Range to the alias I made, "Web_Ports".
+		- Tried to run the commands to install Docker, but DNS was failing. Ran the command "sudo nano /etc/resolv.conf" to add the Server VLAN's default gateway as the place to go for DNS.
+	- Ran the command `curl -sSL https://get.docker.com | sh` to install Docker. Ran the command "sudo usermod -aG docker $USER" to give my user account permission. Ran the command "newgrp docker" to refresh my permissions, and "docker ps" to ensure it worked.
+	- Ran the command "mkdir ~/unifi && cd ~/unifi" to create a new directory for the Docker Compose file, and navigate into it. Ran the command "nano docker-compose.yml" to create the file, and got what to put in it from the internet.
+	- Ran the command "docker compose up -d" from within the unifi directory to launch the controller.
+	- Typed "`https://10.0.30.10:8443`" into a web browser on my main PC to try to access the controller that is running on the Pi. Got an error that the site could not be reached. I checked the firewall live view to see if the traffic got blocked, but it shows as allowed. On the Pi, I ran the command "sudo ss -tulpn | grep 8443" to make sure the Pi is listening on port 8443, it was. Ran the command "docker logs -f unifi-network-application" to see if I can see any errors. A loop of authentication errors displayed.
+	- To fix this, I first stopped the containers by running "docker compose down". I then wiped the possibly broken database data (this is safe to do because I haven't set up the controller yet) by running the commands "sudo rm -rf ./db ./config" and "mkdir ./db ./config". I then checked the "docker-compose.yml" file created earlier, and noticed an error. The "unifi-network-application" container is expecting a certain user, but the "unifi-db" (MongoDB) container was never told to create that user. I added the environment variables under that container to create the user, then tried again, running the "docker compose up -d" command. Went back to 10.0.30.10:8443 on my main PC, it worked.
+	- Created a firewall rule to allow the Access Point to "call home" to the controller on the Server VLAN. In OPNsense, I navigated to Firewall > Aliases and clicked add. Set the Type to "Port(s)" and added the ports that should be needed; 3478, 10001, 1900, and 8080. Navigated to Rules > Management and clicked add. Set the protocol to "TCP/UDP", Source to the AP's IP and Destination to the Pi's IP. Set Destination Port Range to the UniFi_Ports alias.
+	- From my main PC I remoted into the AP with SSH. Ran the Inform command, "set-inform `http://10.0.30.10:8080/inform`" to tell the AP where to find the controller. On the AP's controller, I navigated to UniFi Devices, the U7 Access Point now appears. Clicked to adopt the Access Point. An update was available so I ran it.
+#### 10 April 2026
+- Change Management Implementation Plan 6.2, "SSID Mapping"
+	- Navigated to Settings > Networks > Create New on the AP's controller. Entered name and VLAN ID for Main, Guest, and IoT VLANs to map to the OPNsense VLANs.
+	- Navigated to WiFi > Create New. For Main, Guest, and IoT, I created the new WiFi, giving it a name, password, and selecting the appropriate network.
+		- For Main: Set Security Protocol to "WPA3". Set PMF to "Required". Checked "MLO".
+		- For Guest: Checked "Client Device Isolation".
+		- For IoT: Set Security Protocol to "WPA2". Set PMF to "Disabled". Unchecked "BSS Transition".
+- Change Implementation Plan 6.3, "Isolate SSIDs"
+	- The Access Point's "Guest Policy" is active for VLAN 20, as configured in step 6.2
+- My wife's and my cell phones automatically connected to the main WiFi, as I kept the name and password the same.
+- In OPNsense, navigated to Firewall > Rules > Server and disabled the temp firewall rule I used to download Docker.
+- I need to get my security cameras back up, but don't yet have time to go through all of the firewall rules. Set a temp firewall rule to allow this.
+	- Navigated to Firewall > Aliases and clicked add. Set name to "Private_Networks", Type to "Network(s)", and content to the common private IP Address Ranges (10.0.0.0/8, 192.168.0.0/16, and 172.16.0.0/12).
+	- Navigated to Firewall > Rules > IoT and clicked add. Set Source to the IoT network. Set Destination to "!Private_Networks" (The "!" means NOT).
+- Connected all 7 security cameras to the IoT WiFi (not using the chime this time).
+#### 14 April 2026
+- Published an update on LinkedIn for the last week's work, configuring the Ubiquiti U7 Access Point. Highlighted the transition from theoretical planning to real-world troubleshooting. Emphasized the Zero Trust aspect of the build by detailing the SSID-to-VLAN mapping and the "Default Deny" firewall logic used to isolate IoT devices. [LINK TO POST](https://www.linkedin.com/posts/herman-samuel_homelab-cybersecurity-networking-share-7449673542654246912-2Qkf)
+#### 15 April 2026
+- Static IP Address Reservation config
+	- Logged into OPNsense web GUI, navigated to Services > Kea DHCPv4 > Reservations, and added a new static IP reservation for every end device connected directly to the switch (wired). This is just my PC, my wife's PC, and the Raspberry Pi. I also added a static IP Address for the Nintendo Switch and each Ring Camera, since each requires such a large range of ports. This way I can make a firewall rule only allowing the Nintendo Switch access to its long list of ports and the Ring Cameras access to their long list of ports, instead of every device of the IoT VLAN.
+- Change Implementation Plan Step 8.1-8.3, "Apply Rules", "Emergency Access", and "Logging"
+	- Navigated to Firewall > Aliases, and created an alias for every alias listed in [firewall-rules.md](../../02-Hardened-Segmented-Design/firewall-rules.md)
+		- I first added all of the aliases of static IP Addresses and VLAN subnets. The only one I didn't add from firewall-rules is "OPNsense_IP" because I was not thinking that through when I created the firewall-rules document. The router itself is not given a static IP Address, but is the gateway for each VLAN (e.g. On the Main VLAN the router's "IP" is '10.0.10.1'. On the Guest VLAN the router's "IP" is '10.0.20.1').
+		- I then added the aliases for the port numbers. While doing this I researched each service, double checking that each port I have listed is required and that there are no more port numbers needed.
+	- Navigated to Firewall > Rules, and added the following rules (In order of priority for each interface):
+		- Under "Main":
+			- Set a rule to allow my main PC to communicate with the Management VLAN using any port for full access to manage the infrastructure devices. Selected to log packets handled by this rule to log when this PC accesses the management VLAN.
+			- Set a rule to explicitly allow my main PC to access the OPNsense web GUI over HTTP/HTTPS. This sets the destination as "This Firewall" because accessing OPNsense is done with the default gateway. Putting this first before the block rule ensures I don't lock myself out. Selected to log packets handled by this rule.
+			- Set a rule to explicitly allow my main PC to access the Raspberry Pi at port 8443 to access the Access Point's controller. Selected to log packets handled by this rule.
+			- Set a rule to block any source from communicating with the Management VLAN. This blocks any other device from accessing devices on the Management VLAN. Selected to log packets handled by this rule to log when other devices on the Main VLAN attempt to access the Management VLAN.
+			- Set a rule to block any source from communicating with "This Firewall" over HTTP/HTTPS, so that they can't access the OPNsense web GUI. This rule will only be necessary on the Main VLAN, as my next step after finishing setting all firewall rules will be to not allow OPNsense to even listen to the other VLANs. Selected to log packets handled by this rule.
+			- Set a rule to block any source from communicating with the Raspberry Pi over Port 8443 so that they can't access the Access Point's controller. The rule will only be necessary on the Main VLAN, as the other VLANs will not be allowed to communicate with the Server VLAN anyway (except for sending logs). Selected to log packets handled by this rule.
+			- Set a rule to explicitly allow main PC to manage the Server VLAN so I can log it.
+			- Placed the above rules above the existing "Allow All" rule.
+		- Under "Guest":
+			- Set a rule to allow the devices on the Guest VLAN to query DNS with the default gateway.
+			- Set a rule to allow Syslogs, NetFlow, and Splunk Universal Forwarder to send logs to the Raspberry Pi.
+			- Set a rule to allow any destination on any port if it is not an IP Address covered under the "Private_Networks" alias.
+		- Under "Server":
+			- Set a rule to allow traffic from the Server VLAN to my Main PC if using Ports that are used for alerts (Alias "SIEM_Alert_Ports"). Selected to log packets handled by this rule.
+			- Set a rule to explicitly block all traffic that is not allowed above, to log packets handled by this rule.
+			- Put the first rule I just made for the Server interface below the previously made rule that allows the Server VLAN internet access using the "Web_Ports". Note, this was a temp rule I made to be able to install updates and software. It is currently disabled and will only be enabled if absolutely needed, and only temporarily. It is set before the explicit block rule so internet access can be enabled by enabling the firewall rule.
+		- Under "IoT":
+			- Set a rule to allow the devices on the IoT VLAN to query DNS with the default gateway.
+			- Set a rule allowing ICMP so that devices on the IoT VLAN can ping the internet
+			- Set a rule to allow Syslogs, NetFlow, and Splunk Universal Forwarder to send logs to the Raspberry Pi.
+			- Disabled the temporary rule I had for the IoT VLAN that allowed all traffic if it wasn't to the Private Networks. I had made this to quickly get my cameras online before I had time to make detailed firewall rules. Disabling instead of deleting in case I mess something up with configuring the more specific rules.
+			- Set a rule so the Ring Cameras have access to the large range of ports they need for video streaming.
+			- Set a rule for the Nintendo Switch to have access to the large range of ports it needs for online gaming.
+			- Set a rule to allow ports needed by services that are running on the IoT devices.
+			- Set a rule to explicitly block all traffic that is not allowed above, to log packets handled by this rule.
+		- Under "Sandbox":
+			- Set a rule to allow Syslogs, NetFlow, and Splunk Universal Forwarder to send logs to the Raspberry Pi.
+			- Set a rule to allow proxied internet access through OPNsense (will still have to set up the actual proxy later).
+			- Set a rule to explicitly block all traffic that is not allowed above, to log packets handled by this rule.
+		- Under "Management":
+			- Set a rule to allow Syslogs, NetFlow, and Splunk Universal Forwarder to send logs to the Raspberry Pi.
+			- Set a rule to explicitly block all traffic that is not allowed above, to log packets handled by this rule.
+	- Navigated to System > Settings > Administration and changed the Listen Interfaces from all to "Main". This way the OPNsense web GUI only listens to devices on the Main VLAN.
+#### 16 April 2026
+- Checking who can reach the management pages
+	- On my main PC I went to a web browser and typed "10.0.30.10:8443" to make sure I could get into the Access Point to configure it. I can. On my wife's PC I did the same thing to make sure other devices, even if on the same VLAN, could not get into the Access Point. It can't, so this works.
+		- I did the same thing with the switch at 10.0.60.2 and OPNsense at 10.0.10.1. Just as configured, my PC can get into both the switch and OPNsense, while other devices can't
+- Checking the Access Point/ Wi-Fi configuration
+	- On my main PC, I opened the Access Point's controller. On the dashboard I noticed this warning message "AP Deployment Density May Need Improvement", so I looked into it. Looks to be my smart watch that doesn't have as strong of a signal strength, and one of the cameras is far away, which is probably skewing this number, showing a low average signal strength. When I install the Access Point to the middle of my house (it is currently sitting on my desk), this should improve some. However low signal strength from a smart watch is to be expected due to it having a tiny antenna and low power.
+	- I navigated to Client Devices and reviewed information about all of the devices connected wirelessly.
+	- I then opened fast .com on my computer to run a speed test, got 990 Mbps
+	- I opened fast .com on my phone to run a speed test, got 19 Mbps. The wired connection is expected to be faster, but this is a huge difference and too slow of a Wi-Fi speed for my main devices.
+- Troubleshooting slow Wi-Fi speeds
+	- Navigated to UniFi Devices > U7 Lite > Settings and changed the 5 GHz Channel Width to 80. Also set the 5 GHz Transmit Power to "High", and the 2.4 GHz Transmit Power to "Medium". This is to try to make the devices use the 5 GHz Channel when able.
+	- After these changes I am now getting 91 Mbps on fast .com. I went to the Client Devices table and saw that my phone is now using the 2.4 GHz channel 6. While researching the problem I saw that my phone switched back to 5 GHz on channel 36, so I re-did the test on fast.com and got 580 Mbps. This is much better, however that did not last long. After a few minutes I re-ran the test several more times, getting 54 Mbps, 3.6 Mbps, 5.6 Mbps, 7.5 Mbps, and 6.4 Mbps. The speeds went from much better, to worse than before the change!
+	- Navigated to Settings >WiFi > My main Wi-Fi, and unchecked MLO. I did this thinking that MLO could be causing issues. It is supposed to boost performance by combining the 5 GHz and 2.4 GHz bands, but is still early and known to be buggy. Immediately after changing this setting and allowing the Wi-Fi to reload, I ran the test on fast.com and got 8.8 Mbps. After checking the Client Devices table I saw my phone is back to using the 2.4 GHz channel 6. I also see the TX Retries is at 12.8%, which is incredibly high and means that nearly 13% of the packets the AP sends to my phone have to get resent. There is likely interference on the 2.4 GHz channel 6, therefore I went back into my main Wi-Fi's settings and unchecked the 2.4 GHz Radio Band. After this change I ran the speed test again and got 9.1 Mbps
+	- Next I tried excluding channel 36 so that my phone would use a different channel. After it switched to channel 149 I ran the test a few more times and got 2.1 Mbps, 16 Mbps, and 2.4 Mbps.
+	- I opened up the OPNsense web GUI, navigating to Firewall > Log Files > Live View. Here I saw some blocked logs from our two cell phones trying to connect to the default gateway on ports 80 (HTTP) and 443 (HTTPS). It looks like my phone is trying to access the OPNsense web GUI, even though I don't have that pulled up. I waited about 10 more minutes and checked again, there were no new logs showing a blocked connection, and my speed on fast.com shows at 620 Mbps, but then dropped back down to 6.3 Mbps a minute later.
+	- Navigated to Firewall > Rules > Main and disabled the firewall rule mentioned above (the one meant to block other devices on the Main VLAN from accessing the OPNsense web GUI). I waited about 5 minutes and re-ran the test several times, no change.
+	- Navigated to Firewall > Log Files > Live View and selected to see only the logs that had to do with the Management VLAN. Here I saw many "Block" logs that have the Access Point as the source address. Most of these are trying to use port 53 (DNS), with some of them trying to use port 5514 (a port that is trying to send logs to the Raspberry Pi). The AP is trying to perform connectivity checks but is being blocked by my explicit reject rule.
+	- Navigated to Firewall > Rules > Management
+		- Added a rule to allow the Management VLAN to send DNS (port 53) requests to any destination.
+		- Added a rule to allow the Management VLAN to send Syslogs to the Controller on the Raspberry Pi with the specialized 5514 port.
+		- Re-ordered the two new rules to be above the explicit deny rule.
+	- Checked my speed again after adding these firewall rules and initially got 280 Mbps, then 1.9 Mbps, then 6.9 Mbps.
+	- Checked the Management Interface logs again, now I am getting "block" logs for port 123 (NTP).
+	- Navigated back to Firewall > Rules > Management, and edited the rule allowing the Management VLAN to query DNS. I changed the destination port from 53 (DNS) to the Web_Ports alias, just in case. This includes DNS (53), NTP (123), HTTP (80), and HTTPS (443).
+	- After this change I checked my speed again several times and got 20 Mbps, 1.5 Mbps, and 9.8Mbps. During one of the tests I watched the TX Retries on the AP's controller, it spiked up to 19.1% at one point.
+	- Since the speed test occasionally shows as higher immediately after a change then drops off significantly, this might be a "Bufferbloat". The theory is if OPNsense is sending 1000 Mbps of data down the line during the fast.com speed test, but the Access Point can only process 500-600 Mbps at that exact time, then the internal buffers overflow instantly.
+	- I opened up the NetGear Managed Switch's web GUI to look for an option called "Flow Control" to enable it. After searching everywhere and researching, I could find no such option. The thought is that when OPNsense sends a 1000 Mbps burst the switch just sends it all through the AP's port. If the AP can't push all of it out over Wi-Fi fast enough, it drops the packets causing the speed to drop off significantly. Since I don't see an option to control this via the switch, I will try in OPNsense.
+	- Back in OPNsense, I navigated to System > Settings > Tunables. 
+		- Added a Tunable calling it "dev.igb.1.fc", setting the value to 0 (disabled). Since my router is OPNsense, the switch is NetGear, and the AP is Ubiquiti, there is no "central brain" to manage the handshake between them. Setting the value to 0, turning off Flow Control, should make TCP handle the pacing. This should be more reliable at sensing a bottleneck.
+		- Added a Tunable calling it "dev.igb.0.fc", setting the value to 0 (disabled). This disables Flow Control on the WAN side too just in case the OPNsense router and my ISP Gateway handle the 1 Gbps bursts differently.
+	- Rebooted OPNsense, and got a flashing red light and slow, loud beeps coming from the HP t620. The beeps of shame, I broke my router. Specifically I got 4 sets of 6 slow beeps, before it stopped beeping and just flashed red. After researching I found out this meant it's a BIOS corruption/Power-on-Self-Test (POST) failure. (HP's guide lists six beeps as a graphics error, which fits what I found later.)
+- Troubleshooting OPNsense PC boot issue
+	- I first forced the t620 to shut down by holding the power button until all lights turned off. I then unplugged the power cable for 30 seconds, plugged it back in, and tried turning it on. Again, the same beeping and flashing red light.
+	- Next I force shut it off again, unplugged the power cable and other ethernet cables, and opened the t620's case. I lifted the fan up, located the CMOS Button Reset, and pressed it for 10 seconds. I reconnected everything and turned it on. This time I got no beeps and the light turned solid white, which is good. However OPNsense never came back up. I gave it several minutes to load, and tried accessing OPNsense via the Main VLAN's default gateway (10.0.10.1), nothing.
+	- I unplugged my PC from Port 2 on the switch, instead plugging into my Back Door port on the t620 (the built in Realtek port). Tried accessing OPNsense from the gateway on that interface (192.168.100.1), nothing.
+	- Tried plugging a monitor into the t620 via a Display Cable to see if anything came up that way, no signal.
+#### 17 April 2026
+- Troubleshooting OPNsense PC boot issue (continued)
+	- I plugged in a keyboard and mouse to the t620, and kept the monitor plugged in.
+	- I powered on the computer, repeatedly hitting 'esc' to get to the boot settings. This showed up on the monitor, so I turned the computer off, waited, and turned it back on. I wanted to see what was happening, since before nothing was displaying on the monitor. The computer was in a loop of starting, getting to the OPNsense screen, and crashing. This is the same way it crashed when I was first installing OPNsense.
+	- Once it cycled to the screen that said OPNsense and had options (right before crashing), I hit space to pause it. The screen stayed up without crashing, meaning the crash is happening sometime when the t620 tries to load OPNsense.
+	- From here I pressed '3' to escape to the loader prompt, where I could run loader commands.
+	- I ran the commands "unset dev.igb.1.fc", "unset dev.igb.0.fc", and "boot". The hope is that if the new Tunables I made are causing the crash, that I would be able to unset them and OPNsense would load. Nothing changed.
+	- Next I got back to the same prompt to try other commands. I ran the commands "set dev.igb.1.fc=0", "set dev.igb.0.fc=0", "set hw.igb.enable_msix=0", and "boot". I researched that sometimes MSI-X can cause crashes when also being told to change flow control values. This disables MSI-X and sets the Tunables back to how they were, since unsetting them didn't work. Still got the crash loop.
+	- On the OPNsense loading screen I tried selecting option 2 "Single User Mode". This also crashed.
+	- Plugged in my USB Drive that I used to install OPNsense, turned on the computer, and repeatedly pressed 'F9' to get to the boot menu. I wanted to get into the USB's Live environment to delete the potentially bad file.
+	- I typed in OPNsense's default username and password, and selected option 8 to enter Shell.
+	- Ran the command "ls /dev/ada*" to try to find my internal SSD so that I can mount it.
+	- Ran the command "mkdir /tmp/ssd" to make a temporary folder, and "mount /dev/ada0p3 /tmp/ssd" to mount my internal SSD to the temp folder. However when running the mount command, I got output that said there was no such file or directory.
+	- After some research I found out it is because I chose ZFS as my filesystem, which works differently than UFS. ZFS uses a "pool" system.
+	- Ran the command "zpool import" to find the pool name, it is zroot.
+	- Ran the command "zpool import -f -R /tmp/ssd zroot" to "unlock" the vault and point it to my temporary folder.
+	- Ran the command "ls /tmp/ssd/boot/" to see if I could see the configuration file, but got output that said no such file or directory.
+	- Ran the command "zfs list" to find where the specific dataset containing my files is located. Looks to be /BOOT/default.
+	- Ran the command "zfs mount zroot/ROOT/default" to mount the Root dataset.
+	- Ran the command "ls /tmp/ssd/boot/" to list the files and directories within. I didn't see the "loader.conf.local" file I was looking for. In this case, the Tunables are probably located at /conf/config.xml.
+	- Ran the command "ls /tmp/ssd/conf/config.xml" to confirm this file is visible on the mounted SSD.
+	- Ran the command "vi /tmp/ssd/conf/config.xml" to open the editor.
+	- Found both Tunables that I set before the crashing happened, and deleted them. Since the crashing happened after changing this setting, then I am hoping deleting them will stop the crashing.
+	- Ran the command "rm /tmp/ssd/boot/loader.conf" to delete the cache. The system will generate another loader.conf file from the updated config.xml on the next boot.
+	- Ran the commands "cd /", "zpool export zroot", and "reboot" to clean up and reboot. Pulled the USB Drive out immediately once the screen went black, so that the system could not boot back to it. Once the computer started back it went back to looping a crash and restart. However this time instead of the screen that comes up saying "OPNsense" it says "FreeBSD". This is likely because I deleted the loader.conf file, which was probably telling the bootloader to use the OPNsense branded theme (OPNsense is based on FreeBSD).
+	- Assuming the Tunables being deleted is the fix, I am thinking that maybe there was a critical boot instruction in the file I deleted, possibly the line that OPNsense needs to find its own kernel on a ZFS drive.
+	- Booted back into the USB and ran the commands to mount the drive again ("zpool import -f -R /tmp/ssd zroot" and "zfs mount zroot/ROOT/default").
+	- Ran the command "touch /tmp/ssd/boot/loader.conf" to create an empty file with the same name as the one I had deleted.
+	- Ran the command "echo 'zfs_load="YES"' >> /tmp/ssd/boot/loader.conf" to add the line that might be needed. Checked that the line was added correctly with the command "cat /tmp/ssd/boot/loader.conf".
+	- Ran the command "grep "igb" /tmp/ssd/conf/config.xml" to search the config.xml file for "igb". I wanted to make sure I didn't miss a line in the config file that needed to be deleted.
+	- Ran the commands to clean up and reboot ("cd /", "zpool export zroot", and "reboot"), making sure to pull the USB out of the computer when the screen went black. Nothing changed, it is still crashing after the "FreeBSD" screen, then restarting.
+	- After more research I tried updating the same file with more lines of instructions that should work and be more stable. Same commands as above to get to and edit the file pretty much except for "cat <\<EOF > ...(instruction set)... EOF" instead of "echo". After rebooting there was no change yet again.
+	- Went into BIOS settings to check on the graphics settings, as this could also be something causing issues. Integrated Graphics was set to auto, I set it to "Force", setting the UMA Frame Buffer Size to "512M".
+	- After saving I went back to the prompt from the "FreeBSD" screen and ran the command "set boot_verbose="YES"" and "boot". This is to try to force the computer to slow down and maybe give more information before crashing. I videoed the screen as I typed in that last boot command so that I could pause the video and see exactly where the crash is happening (there is a string of text right before the crash).
+	- From the picture, it looks like the system is crashing immediately after initializing the EFI framebuffer. Looking into it, this is a known conflict between the FreeBSD kernel and how the HP t620 handles UEFI video hand-off during the transition from the bootloader to the OS.
+	- Because of this I needed to go back into the loader.conf file and add instructions to force the system to use a simpler, legacy-style console. This forces the system to stay in basic text mode and disables the graphical logo.
+	- After adding these new instructions I rebooted the t620, it now has zero issues loading up. After several minutes of OPNsense coming back online, I have my internet back.
+- Re-running Wi-Fi speed tests
+	- Now that things are back online, I ran 14 more speed tests between 2 phones over the course of several hours. 7 of those tests got speeds above 600 Mbps. 1 test was 440 Mbps, 1 test was 220 Mbps, and 1 test was 140 Mbps. All of these tests meet or exceed what is acceptable for my wifi speeds. However, 4 of the speed tests had extremely low speeds, between 1.7 and 4.9 Mbps. However again, I noticed that these extremely low tests are now only happening when I run a speed test right after another speed test. I was running two tests back to back sometimes thinking more tests would equal a more accurate average. Running these speed tests so close together was probably filling up the memory of the network cards before the network cards could clear the memory. After testing the Wi-Fi on my other devices too, it looks like my wireless speeds are doing well, and do not need any more tinkering.
+#### 19 April 2026
+- Installed the Access Point on the ceiling in the middle of my house. Ran the cable through the attic. This puts the AP in a central location with a clean look.
+- Sandbox Laptop- connecting to the network
+	- Plugged the Dell Laptop into Port 7 on the switch, utilizing the ethernet to USB adaptor
+	- Turned on the laptop and ran the command "hostname -I" to see the current IP Address. It is 10.0.50.100, which was dynamically assigned.
+	- On my main PC, I opened the OPNsense Web GUI and navigated to Services > KeaDHCP > Kea DHCPv4 > Reservations, to configure a static IP Address for the laptop on the Sandbox VLAN. Unplugged the laptop's ethernet cable then plugged it back in, so that the laptop would request a new IP Address from the DHCP server.
+- Change Implementation Plan Step 9, "Testing & Validation"
+	- On the laptop, I ran the hostname command again, confirmed the IP Address is now 10.0.50.10 just as I configured it.
+	- Plugged my main PC into the router's "Back Door" (the built-in RealTek port). Opened Command Prompt and ran the command "ipconfig" to confirm I got an IP Address from that interface. This works fine, got the IP Address 192.168.100.100.
+	- Plugged my main PC back into Port 2 on the switch and again ran the ipconfig command. Got the static IP Address I reserved for this computer on OPNsense, 10.0.10.10. This works.
+	- On the Raspberry Pi I opened a terminal and ran the command "hostname -I" to make sure that static IP is set right. It comes back as 10.0.30.10, so it works.
+	- In OPNsense I navigated to Services > Kea DHCP > Leases DHCPv4 to check the rest of the device's IP Addresses on this table. Confirmed the wife's PC, both of our phones, all the security cameras, and the Access Point have the proper IP Addresses.
+	- Opened the Firewall's Live View on OPNsense to see what gets blocked for the following tests.
+	- From my Raspberry Pi on the Server VLAN, I pinged my PC on the Main VLAN. It failed as it should. I then pinged 8.8.8.8 (Google), confirming that it does not have internet access.
+	- From my wife's PC on the Main VLAN, I pinged my PC on the Main VLAN. It worked as expected. I then pinged 8.8.8.8 (Google), confirming internet access.
+	- From my Laptop on the Sandbox VLAN, I pinged my PC on the Main VLAN. It failed as it should. I then pinged 8.8.8.8 (Google), confirming that it does not have internet access.
+	- Unplugged my laptop from the switch, connecting it to my guest Wi-Fi temporarily. Now on the Guest VLAN, I pinged my PC on the Main VLAN. It failed as it should. I then pinged 8.8.8.8 (Google), confirming internet access. I then forgot the guest Wi-Fi and plugged the laptop back into port 7 to put it back on the Sandbox VLAN.
+	- From my main PC, I pinged a device on each VLAN one by one. All tests worked, confirming the Main VLAN has access to all of the other VLANs, as expected. I then pinged 8.8.8.8 (Google), confirming internet access.
+#### 21 April 2026
+- Crafted and published a LinkedIn post about this weeks progress. The post highlights the firewall rule creation and testing. It also mentions the troubleshooting I had to do on the HP t620 to get my internet back up and running. [LINK TO POST](https://www.linkedin.com/posts/herman-samuel_cybersecurity-opnsense-firewall-activity-7452355518007885825--K4o)
+#### 22 April 2026
+- Installation and configuration of Squid, an OPNsense Web Proxy that will be used so that the Sandbox VLAN can connect to the internet securely and to monitor traffic.
+	- In OPNsense, I navigated to System > Firmware > Plugins, and searched for "proxy". I found "os-squid" after selecting the checkbox to show community plugins, and installed it.
+	- Got a message saying that the installation is out of date, and the update to OPNsense is required. Switched to the Status tab and selected "Check for Updates". This brought me to the Updates tab where I installed the available OPNsense update.
+	- Went back to the Plugins tab and installed os-squid.
+	- Need an internal Certificate Authority (CA) for the proxy, so I navigated to System > Trust > Authorities and created the CA.
+	- Navigated to Services > Squid Web Proxy > Administration > General Proxy Settings, and checked the box to enable proxy.
+	- Switched to the Forward Proxy tab, selecting Sandbox as the interface.
+	- Checked the box to enable Transparent HTTP proxy.
+	- Enabled SSL inspection to allow logging of HTTPS connection information.
+	- Left "Log SNI information only" unchecked so that the proxy will decrypt traffic, look at the content, and re-encrypt it using the Sandbox_Proxy_CA.
+	- Selected my previously created Certificate Authority as the CA to use.
+	- Navigated to Firewall > NAT > Destination NAT, and added two rules to make Sandbox VLAN traffic use the proxy. Created one rule for HTTP (port 80) to redirect to port 3128, and another rule for HTTPS (port 443) to redirect to port 3129.
+	- Navigated to System > Trust > Authorities to download the certificate so that I can install it on my Dell Laptop. Transferred the file to a USB drive, plugged the USB into the laptop, and transferred the file.
+	- Opened a terminal and navigated to the Documents directory using the cd command.
+	- Ran the command "sudo cp Sandbox_Proxy_CA.crt /usr/local/share/ca-certificates/" to copy the file to the system's local certificate directory.
+	- Ran the command "sudo update-ca-certificates" to refresh the system's trust list. Confirmed in the output "1 added".
+	- Ran the command "ls /usr/local/share/ca-certificates/" to list the CA file to ensure it copied there correctly.
+	- Opened Firefox and navigated to Settings > Privacy & Security, scrolled down to the Certificates section and clicked View Certificates. Under the Authorities tab I clicked Import, selecting the CA file. There must be a glitch with Firefox's GUI, because the CA wasn't added. So I opened a terminal again and will try that way.
+	- Ran the command "sudo apt update && sudo apt install libnss3-tools" to install the NSS tools. Ran into an error because the system could not reach the sites for the installation.
+	- In OPNsense I navigated to Firewall > NAT > Destination NAT and disabled the HTTP/HTTPS rules so that the laptop can temporarily bypass the proxy. Navigated to Firewall > Rules > Sandbox and made a temporary rule to allow normal internet access (making sure to put this rule at the top).
+	- Re-ran the command to install the NSS tools, which worked this time.
+	- Ran the command "find ~/snap/firefox -name "cert9.db"" to find the "snap" path for Firefox's cert database.
+	- Ran the command to import the CA, but ran into an input length error. Ran the "cat" command on the file to see its contents, which came back as undefined. Went back to the original file on my main PC and tried to open it, which gave an error saying the file is invalid for use as a Security Certificate. There must have been some issue when downloading the CA from OPNsense.
+	- Returned to OPNsense, again navigating to System > Trust > Authorities, and downloaded the Sandbox_Proxy_CA.
+	- Using the USB Drive I got the new CA back to the Documents directory on the laptop. In the terminal I ran the "cat" command again on the file to print its content, which worked.
+	- Since the problem was with the certificate file itself, I opened Firefox again and navigated to Settings > Privacy & Security > View Certificates > Import, so that I can import the CA the normal GUI way. When prompted, I checked the box to trust this CA to identify websites.
+	- Under the Authorities tab of the Certificate Manager, I scrolled until I found my CA, confirming it was imported correctly.
+	- In OPNsense I disabled my temporary firewall rule allowing normal internet access, and re-enabled the Destination NAT rules so that the laptop would again be forced to use the proxy.
+	- On the laptop I tried to access the internet, but it just loaded for a while then timed out. I checked the firewall live view, seeing the redirects, allows, and blocks. I navigated to Services > Squid Web Proxy > Access Logs and saw that the proxy is successfully intercepting and fetching traffic. This means that the proxy is working, but the traffic is being blocked by the firewall.
+	- Navigated to Firewall > Rules > Sandbox and evaluated my current rules. The current rules allow the laptop to talk to the proxy, but they don't explicitly allow the proxy to finish the "handshake" with the client on the local interface.
+	- Added an allow rule with the Firewall as the source and the Sandbox VLAN as the destination, placing this rule right under the rule allowing proxied internet access. Tried accessing the internet again on the laptop, it still doesn't work.
+	- In OPNsense I navigated to Services > Squid Web Proxy > Administration > Forward Proxy and selected "Log SNI information only" to see if the decryption and re-encryption is causing the issue. No change so I deselected it again.
+	- To test if a manual proxy works, I navigated to Firewall > NAT > Destination NAT and disabled my NAT rules again. On the laptop I opened Firefox Settings > Network Settings and selected "Manual proxy configuration", putting 10.0.50.1 using port 3128 as the HTTP(S) proxy. Tried to access the internet again, it works. This means the problem is with how the NAT Redirection (rdr) interacts with the firewall's state engine on the Sandbox interface.
+	- Navigated back to the Destination NAT rules and changed "NAT Reflection" from "Use system default" to "Disable". Reflection can cause a loop where the firewall tries to redirect its own redirected traffic.
+	- In Firefox's Settings I switched the manual proxy back to "No proxy".
+#### 23 April 2026
+- Started the process of making a video to show my firewall rules in action.
+	- Using my PC from the Main VLAN I performed a ping test on each VLAN, recording the commands and the Firewall Log Files Live View.
+	- I connected my wife's PC to the Guest VLAN and performed a ping test on each VLAN, recording the commands and the Firewall Log Files Live View. I then disconnected the PC from the Guest VLAN and put it back on the Main VLAN.
+	- Using the Raspberry Pi on the Server VLAN I performed a ping test on each VLAN, recording the commands and the Firewall Log Files Live View.
+	- I connected the Raspberry Pi to the IoT VLAN and performed a ping test on each VLAN, recording the commands and the Firewall Log Files Live View. I then disconnected the Raspberry Pi from the IoT VLAN and put it back on the Server VLAN.
+	- Using the Dell Laptop on the Sandbox VLAN I performed a ping test on each VLAN, recording the commands and the Firewall Log Files Live View.
+	- I connected the Dell Laptop to the Management VLAN and performed a ping test on each VLAN, recording the commands and the Firewall Log Files Live View. I then disconnected the Dell Laptop from the Management VLAN and put it back on the Sandbox VLAN.
+- Next I rearranged how the Raspberry Pi and the Dell Laptop sit on my desk. It is now much more neat and easier to use.
+#### 25 April 2026
+- Got on CapCut to see how I would edit all of these videos together.
+- Recorded a short screen recording of each firewall rule page for use later in the edited video.
+- Turned on logging for all of the "Allow" rules, then one VLAN at a time recorded a screen recording on the Firewall Log Files Live View. This shows the "Allow" rules I set in action, which are vital to my devices working properly, while keeping everything else blocked. Then, for the firewall rules that I turned logging on today, I turned logging back off. This is because I don't need to log access that is allowed, just the events that are blocked.
+#### 27 April 2026
+- Editing the [firewall-testing-video](https://youtu.be/UIDVXIaYgEY)
+	- Uploaded all 23 screen recordings to CapCut. Placed the first video on the timeline. This first video was the ping test recorded from my Main PC with both screens on one recording. This video will be used as a guide to the placement of the other videos. This is because all of the other ping tests are split between two different screen recordings, the Firewall Live View on my PC, and the ping test in command prompt or terminal on the various devices.
+	- I placed the rest of the ping test videos on the timeline in order, with the command line video placed above the firewall live view video. 
+	- On the second video in the timeline (first that is split between two screen recordings) I changed the X position of the Firewall Live View video until it was all the way to the left, in line with the first video. This turned out to be X -640.
+	- I then put the X position of the rest of the Firewall Live View videos to -640 so they are in the correct position.
+	- Next I went back to the second clip, but the command line screen recording, and changed the X position until it was all the way to the right. This turned out to be X 2560
+	- I changed the rest of the command line screen recordings to have an X position of 2560.
+	- Now that all of the ping tests are lined up so that they look like one video, I went through each and trimmed them to get rid of the extra leading and trailing video. I also needed to trim them to line up the firewall live view with the command line video.
+	- Next I changed the speed on each video so that the video is between 22 and 25 seconds.
+	- Next I added the rest of the videos onto the timeline in order of VLAN (Main, Guest, Server, etc.), and trimmed them to each be 10 seconds.
+	- I added text to each video, displaying what VLAN the video is about.
+	- Next I went through each of the videos in the timeline and wrote a script for the voiceover.
+	- Then I recorded the voiceover, and reviewed the entire completed video and saved it.
+	- Uploaded the video to YouTube on private so that I can add it to GitHub and LinkedIn later.
+#### 28 April 2026
+- Published a technical walkthrough to LinkedIn demonstrating Zero Trust principles by syncing real-time CLI pings with OPNsense Firewall Live View logs. This validation proved successful network segmentation across 6 VLANs, confirming that lateral movement is blocked while authorized traffic flows according to "Least Privilege" policies. [LINK TO POST](https://www.linkedin.com/posts/herman-samuel_cybersecurity-zerotrust-opnsense-activity-7454892338205851648-IgeR)
+#### 1 May 2026
+- Uploading documentation to GitHub branch
+	- Made a new folder on GitHub called [Pre-Migration-Snapshot](../Pre-Migration-Snapshot) under 03-Change-Management, with a readme.md file explaining that the images in this folder are of my past "flat" network configuration.
+		- Added 13 images into the Pre-Migration-Snapshot folder
+	- Added the file [sandbox-laptop-actions-taken.md](sandbox-laptop-actions-taken.md) under 03-Change-Management > Work Logs. This file details the actions taken to set up the laptop that is on the Sandbox VLAN.
+	- Uploaded a screenshot from my firewall testing video to my Portfolio Website so that I can use it on GitHub (via a link).
+	- Added the file [firewall-testing-video.md](../../02-Hardened-Segmented-Design/firewall-testing-video.md) under 02-Hardened-Segmented-Design on GitHub. This .md file uses Markdown to display the YouTube video screenshot as a clickable link that takes you to the YouTube video.
+	- Made a new folder on GitHub called [During-Migration-Images](../During-Migration-Images) under 03-Change-Management, with a readme.md file explaining that the images in this folder show the setup of the new network architecture.
+		- Added 22 images into the During-Migration-Images folder
+	- Went through the GUI for OPNsense, the switch, the access point, and the ISP Gateway, taking screenshots of the after change configuration settings.
+	- Made a new folder on GitHub called [Post-Migration-Snapshot](../Post-Migration-Snapshot) under 03-Change-Management, with a readme.md file explaining that the images in this folder are of the configuration settings of all of the network devices.
+#### 2 May 2026
+- Updating existing documentation on GitHub to reflect changes. For example, some firewall rules changed from what was planned.
+	- Re-worded the [README.md](../../README.md) file away from a pre-change perspective to more time-neutral wording. For example, instead of "Right now, my home internet is like..." to "Before the change, my home internet was like...".
+	- Removed the word "router" from the "Management Plane Isolation" bullet point in the [project-objectives.md](../../project-objectives.md) file. This is to be more technically accurate since the router does not have one set IP Address, so isn't actually part of the Management VLAN.
+	- Updated table in [network-plan.md](../../02-Hardened-Segmented-Design/network-plan.md) to be more accurate. Specifically changed the Purpose column for the IoT VLAN and updated the Management VLANs DHCP Range.
+	- Updated [hardened-architecture-diagram](../../02-Hardened-Segmented-Design/hardened-architecture-diagram.png) to move the printer from the Server VLAN to the IoT VLAN to reflect the change that I made in my project while setting things up.
+	- Updated [hardened-architecture-topology-review.md](../../02-Hardened-Segmented-Design/hardened-architecture-topology-review.md) to reflect changes to the diagram above. Updated descriptions for VLAN 30 (Server) and VLAN 40 (IoT) to reflect the change of where the printer lives.
+#### 3 May 2026
+- Updating existing documentation on GitHub, continued
+	- Made several updates to [firewall-rules.md](../../02-Hardened-Segmented-Design/firewall-rules.md) to reflect the many changes and additions I had to make when creating and adjusting the aliases and rules.
+#### 6 May 2026
+- Re-created the [internet-outage-manual](../../04-System-Operations/internet-outage-manual.pdf) to include the Access Point and have clearer wording.
+	- Uploaded this doc to GitHub branch
+#### 11 May 2026
+- Added 34 entries to [change-log](../change-log.md) by going through this actions taken journal, documenting the completed changes. Uploaded updated document to GitHub.
+- Merged all changes to branch into the main directory on GitHub.
+#### 12 May 2026
+- Published a LinkedIn post about the documentation I have been working on for the last 2 weeks on and off. [LINK TO POST](https://www.linkedin.com/posts/herman-samuel_cybersecurity-documentation-github-share-7459831896676511744-wYOX)
+#### 14 May 2026
+- Set up of HP printer on the IoT VLAN
+	- Unpacked and plugged in printer
+	- Downloaded printer app on phone
+	- Followed prompts to connect the printer to the IoT Wi-Fi
+	- Tested by printing a document and a photo
+#### 18 May 2026
+- Researched various options for how to set up the Raspberry Pi to monitor the network
+	- The original plan was to use Splunk Enterprise to collect, aggregate, and display the data. However I cannot natively run Splunk Enterprise on the Pi because it is only built for x86 64-bit chip architecture, while the Pi uses ARM64. Splunk Enterprise is also resource heavy, which does not work well for the Raspberry Pi anyway.
+	- The alternatives I researched are ntopng, Zeek, Wazuh, Grafana Loki, Fing, NEMS, Pi-hole, and Netdata.
+	- I decided on deploying Grafana Loki as my central Security Operations Center (SOC) dashboard. This option is extremely lightweight, which will be a lot easier on the Raspberry Pi's CPU and SD card. Loki acts like a search engine for the log files, and Grafana builds the dashboard. This works well with my plan to send device and network logs to the Raspberry Pi. It also gives the customizable dashboards I want so that I can display the data on a dedicated monitor 24/7.
+	- Grafana is the display/dashboard, Loki is the log storage, and Promtail pushes the logs to Loki from devices.
+#### 20 May 2026
+- Setting up the network monitoring software stack (Grafana Loki, Promtail, etc.)
+	- First I need to disable screen blanking on the Raspberry Pi. Right now if there is no input on the Pi for a while the screen goes black. Keyboard and mouse input wakes it up. If I am going to have a network monitor dashboard displayed 24/7, I need this disabled.
+		- Opened terminal and ran the command "sudo raspi-config" to get to the Pi's configuration menu.
+		- Selected Display Options > Screen Blanking, and disabled it
+		- Rebooted Pi when prompted
+	- Temp internet access for the Raspberry Pi while downloading the software needed for my network monitor dashboard. Will be disabled immediately after to isolate the Pi again.
+		- On my main PC, I opened the OPNsense Web GUI and navigated to Firewall > Rules > Server
+		- Added a rule to allow the Pi (using its Alias) to access the internet (but not any of the private networks)
+		- Added a rule to allow the Pi to query DNS using the Server VLAN's default gateway
+		- Tested internet access on the Pi by opening a web browser and searching "hi"
+	- Building the config files on the Pi (this is the configuration settings and will install the software on the first launch of the stack)
+		- Ran the command "mkdir ~/soc-dashboard && cd ~/soc-dashboard" to make and navigate into the directory the config files will live in 
+		- Ran the command "nano promtail-config.yml" to create and edit the Promtail config file. 
+			- I wrote explicit instructions on how Promtail will catch the incoming logs, and how to label the log based on if it came from the OPNsense firewall, the Squid Application, the Switch, or the Access Point. I meticulously went through each part of the config file to ensure that the logic was sound. If I decide to add logs from end devices in the future I will configure the label on the end device itself.
+		- Ran the command "nano docker-compose.yml" to create and edit the master docker compose file
+			- I wrote the multi-container configuration required, including containers for Loki, Promtail, and Grafana.
+		- Ran the command "docker compose up -d" to launch the stack
+		- Ran the command "docker ps" to verify all three containers are running. I was also able to see the containers I built for the APs controller running.
+	- Sending the data streams to the Pi from OPNsense
+		- Went back to the OPNsense Web GUI navigating to System > Settings > Logging, and selected the "+" button to add a new entry
+		- Ensured the Transport field was UDP. Under Applications I selected "filter" and "squid". Entered the IP Address of the Raspberry Pi under Hostname. Put the port as 1514. Gave it a description. 
+	- Updating firewall rules
+		- Navigated to Firewall > Aliases, and edited the SIEM_Ports alias. Added the port 1514 for the Syslogs to Grafana Loki. Removed the port 9997 because I am not using Splunk anymore. Updated the description to match.
+		- Navigated to Rules and, on each VLAN, updated the description for my rule allowing traffic to the Raspberry Pi for the logging ports.
+#### 23 May 2026
+- Customizing the Grafana dashboards
+	- On the Raspberry Pi I opened a web browser and typed in the Pi's IP Address followed by port number 3000 (10.0.30.10:3000).
+	- Navigated to Connections > Data Sources > Add New Data Source, selected Loki and put "`http://loki:3100`" in the URL box.
+#### 27 May 2026
+- Customizing the Grafana Dashboard (continued)
+	- On the Raspberry Pi I went back to the Grafana Web GUI and navigated to Dashboards > Create Dashboard > Add Panel. Once here I researched how to actually make the panels so they have the data I want. I found out that I need to make queries using a language I'd not heard of, LogQL.
+	- Researched LogQL syntax and rules, as well as how to use LogQL to make the specific queries I need.
+	- Back in the screen to create a panel, I selected to change the UI to "Code" instead of "Builder". This allows me to write LogQL queries in a text box instead of messing with dropdown boxes.
+	- For the first panel I ran the query "{firewall="core_gateway"} |= "block"", which searches the OPNsense stream and prints lines containing the word "block". Nothing happened when I ran the query, which most likely means something is wrong with the data getting pushed to Loki.
+	- I opened a terminal and ran the command `curl -G http://localhost:3100/loki/api/v1/labels` to query Loki directly and see if any labels exist. This returned empty, which means Loki is completely blank.
+	- Ran the command "docker logs soc_promtail" to check the output of the Promtail container. In this output I noticed it said "protocol=tcp", however I configured OPNsense to send logs using UDP.
+	- In terminal I opened the promtail-config.yml file and added a line with "listen_protocol: udp" to tell Promtail to open a UDP listener.
+	- Ran the command "docker logs soc_promtail" to see if the firewall logs were coming in. This time I got a long string of errors indicating a formatting mismatch between what OPNsense is sending and what Promtail is expecting
+	- I went into the OPNsense Web GUI, navigating to System > Settings > Logging > Remote, and clicked edit on the logging config. I checked "RFC5424", which should be the format Promtail is expecting. Before it was sending the legacy RFC3164.

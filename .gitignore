@@ -1,0 +1,10 @@
+# Obsidian's own settings and trash: personal to one computer
+.obsidian/
+.trash/
+
+# Editable source for the outage manual PDF: kept on this computer only
+04-System-Operations/outage-manual-source/
+
+# Windows and OneDrive clutter
+desktop.ini
+Thumbs.db
