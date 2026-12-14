@@ -26,7 +26,7 @@ The network is divided into six VLANs using 802.1Q tagging: Main (10), Guest (20
 
 ## Governance and validation
 
-The migration followed a structured change-management process: a baseline gap analysis of the original network, an implementation plan with a rollback procedure, a formal Request for Change (presented as a [video briefing](https://youtu.be/W24WhC4zqCA)), a change log, and before/during/after snapshots of device configurations. I also wrote a plain-language outage manual so the rest of my household can restore connectivity without me.
+The migration followed a structured change-management process: a baseline gap analysis of the original network, an implementation plan with a rollback procedure, a formal Request for Change (presented as a [video briefing](https://youtu.be/W24WhC4zqCA)), a change log, and before/during/after snapshots of device configurations. I also wrote a plain-language outage manual so the rest of my household can restore connectivity without me. It has since been used in a [real Wi-Fi outage](04-System-Operations/incident-2026-12-13-wifi-outage.md).
 
 I checked isolation between VLANs with [recorded ping tests](https://youtu.be/UIDVXIaYgEY) from every VLAN, shown alongside the firewall's live logs. Pings do not test the port-specific rules. I list the weaknesses I know of under [Known gaps](02-Hardened-Segmented-Design/firewall-rules.md#known-gaps-to-be-fixed).
 
@@ -91,7 +91,7 @@ Reused equipment: a Raspberry Pi, an old Dell laptop for the Sandbox, and the IS
 | [01-Legacy-Flat-Network](01-Legacy-Flat-Network) | Original network: gap analysis, diagram, and topology review |
 | [02-Hardened-Segmented-Design](02-Hardened-Segmented-Design) | Network plan, firewall rules, architecture diagram, and firewall testing video |
 | [03-Change-Management](03-Change-Management) | Implementation plan, RFC, change log, snapshots, and work logs |
-| [04-System-Operations](04-System-Operations) | Plain-language internet outage guide |
+| [04-System-Operations](04-System-Operations) | Plain-language internet outage guide and an incident report from using it |
 | [project-objectives.md](project-objectives.md) | The project's objectives, including revisions to the original plan |
 
 ## Plain-language version
