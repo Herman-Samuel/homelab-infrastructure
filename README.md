@@ -101,3 +101,7 @@ My project is like remodeling that studio into a secure mansion.
 - VLANs (The Walls): Building solid walls and locking the doors between the 'public' areas (like the Guest Wi-Fi or the TV) and our 'private' areas (like my computer and mobile phone).
 - OPNsense (The Security Guard): Installing a smart security guard at the front door who checks everyone's ID. He also watches the hallways to make sure the 'Guest' in the living room isn't trying to sneak into the 'Private' bedroom.
 - The Result: Even if a hacker 'breaks in' through a cheap smart device, they are shut in that room and can’t wander into the private rooms. It makes our digital life much safer and more organized.
+
+---
+
+*Note: I used Claude, an AI assistant, to help review, edit and redact this documentation. I built and tested the lab myself, and I'm happy to walk through any part of it.*
