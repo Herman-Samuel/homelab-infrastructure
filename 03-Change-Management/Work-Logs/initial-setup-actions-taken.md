@@ -470,3 +470,9 @@
 	- In terminal I opened the promtail-config.yml file and added a line with "listen_protocol: udp" to tell Promtail to open a UDP listener.
 	- Ran the command "docker logs soc_promtail" to see if the firewall logs were coming in. This time I got a long string of errors indicating a formatting mismatch between what OPNsense is sending and what Promtail is expecting
 	- I went into the OPNsense Web GUI, navigating to System > Settings > Logging > Remote, and clicked edit on the logging config. I checked "RFC5424", which should be the format Promtail is expecting. Before it was sending the legacy RFC3164.
+#### 13 December 2026
+- Writing the incident report for the Wi-Fi outage
+	- The home Wi-Fi went down while I was away. My wife, who has no IT background, restored it by following the internet outage guide. She checked each device's lights, noticed the Wi-Fi access point ring was blinking blue instead of solid blue, and saw that the Wi-Fi power adapter looked normal. She then confirmed her wired PC still had internet, and restarted the power adapter as the guide says, which brought the Wi-Fi back.
+	- Afterwards I documented the incident to show how the guide worked in helping a non-technical person through a service restore. The report is `04-System-Operations/incident-2026-12-13-wifi-outage.md`, and the README now links to it.
+	- I reviewed the report before publishing it, including the lines about my wife, since the repo is public.
+	- Two points I wanted stated accurately. It first looked like the internet was down, but the wired PC working showed it was only the Wi-Fi. The report also says plainly what it does not prove: I do not know why the access point started blinking, and this was one incident, so the AT&T, router and switch steps were not tested.
